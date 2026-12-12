@@ -3,9 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trình chỉnh sửa PDF toàn diện (HTML + JS)</title>
+  <title>Đọc & Chỉnh sửa văn bản PDF trên trình duyệt</title>
 
-  <!-- Thư viện pdf-lib, fontkit và PDF.js -->
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -15,379 +14,403 @@
     body {
       font-family: 'Segoe UI', Arial, sans-serif;
       margin: 0;
-      padding: 20px;
-      background: #f0f4f8;
-      color: #1e293b;
+      padding: 18px;
+      background: #f1f5f9;
+      color: #0f172a;
     }
-    .container {
-      max-width: 1200px;
+    .layout {
+      max-width: 1280px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 380px 1fr;
-      gap: 20px;
+      grid-template-columns: 410px 1fr;
+      gap: 18px;
     }
-    @media (max-width: 900px) {
-      .container { grid-template-columns: 1fr; }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
     }
-    .panel {
+    .card {
       background: #fff;
-      padding: 20px;
+      padding: 18px;
       border-radius: 10px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
     }
-    h2 { margin-top: 0; font-size: 18px; color: #0f172a; }
-    h3 { font-size: 14px; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid #e2e8f0; color: #334155; }
-    .field { margin-bottom: 12px; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-    input[type="text"], input[type="number"], input[type="color"], select {
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    h3 { margin: 16px 0 8px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 14px; }
+    .field { margin-bottom: 10px; }
+    label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input[type="text"], input[type="number"], input[type="color"] {
       width: 100%;
-      padding: 7px 10px;
+      padding: 7px 9px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      font-size: 14px;
+      font-size: 13.5px;
     }
-    input[type="color"] { height: 36px; padding: 2px; cursor: pointer; }
-    .row { display: flex; gap: 10px; }
+    input[type="color"] { height: 34px; padding: 2px; cursor: pointer; }
+    .row { display: flex; gap: 8px; }
     .row .field { flex: 1; }
     button {
+      width: 100%;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
       background: #2563eb;
       color: #fff;
-      border: none;
-      padding: 9px 14px;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      width: 100%;
-      margin-top: 6px;
+      margin-top: 4px;
     }
     button:hover { background: #1d4ed8; }
-    button.secondary { background: #475569; }
-    button.secondary:hover { background: #334155; }
-    button.danger { background: #dc2626; }
-    button.danger:hover { background: #b91c1c; }
-    button.success { background: #16a34a; font-size: 15px; padding: 12px; margin-top: 16px; }
-    button.success:hover { background: #15803d; }
+    button.gray { background: #475569; }
+    button.gray:hover { background: #334155; }
+    button.green { background: #16a34a; padding: 11px; font-size: 14.5px; margin-top: 14px; }
+    button.green:hover { background: #15803d; }
 
-    /* Khu vực xem trước */
-    .preview-toolbar {
+    .text-list {
+      max-height: 170px;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px;
+      background: #f8fafc;
+      font-size: 12.5px;
+    }
+    .text-item {
+      padding: 5px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .text-item:hover { background: #dbeafe; }
+    .text-item:last-child { border-bottom: none; }
+
+    .toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
-      gap: 10px;
       flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
     }
-    .preview-toolbar button { width: auto; margin: 0; padding: 6px 12px; }
-    .canvas-wrapper {
-      position: relative;
-      overflow: auto;
+    .toolbar button { width: auto; margin: 0; padding: 6px 12px; }
+    .viewer-box {
       background: #cbd5e1;
       border-radius: 8px;
-      padding: 16px;
+      padding: 14px;
       text-align: center;
-      min-height: 550px;
+      overflow: auto;
+      min-height: 560px;
     }
     #pdfCanvas {
       background: #fff;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      cursor: crosshair;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.16);
       max-width: 100%;
+      cursor: pointer;
     }
     #status {
-      margin-top: 12px;
-      padding: 10px;
-      border-radius: 6px;
+      margin-top: 10px;
+      padding: 9px 10px;
       background: #f1f5f9;
-      font-size: 13px;
-      color: #334155;
+      border-radius: 6px;
+      font-size: 12.5px;
+      color: #1e293b;
     }
   </style>
 </head>
 <body>
 
-<div class="container">
-  <!-- CỘT TRÁI: BẢNG ĐIỀU KHIỂN -->
-  <div class="panel">
-    <h2>Công cụ chỉnh sửa PDF</h2>
+<div class="layout">
+  <div class="card">
+    <h2>Đọc & Sửa văn bản PDF</h2>
 
     <div class="field">
-      <label>1. Mở file PDF chính</label>
-      <input type="file" id="mainPdfInput" accept="application/pdf" />
+      <label>1. Chọn file PDF</label>
+      <input type="file" id="pdfInput" accept="application/pdf" />
     </div>
 
-    <h3>2. Chèn chữ tiếng Việt (Click lên trang để chọn vị trí)</h3>
+    <h3>2. Đọc & chọn văn bản có sẵn trên trang</h3>
     <div class="field">
-      <label>Nội dung văn bản</label>
-      <input type="text" id="noteText" placeholder="Ví dụ: Đã kiểm tra - Nguyễn Văn A" />
+      <input type="text" id="searchText" placeholder="Lọc nhanh chữ trên trang (VD: Buyee, 4,900)..." />
+    </div>
+    <div class="text-list" id="textItemsList">Chưa có dữ liệu văn bản.</div>
+
+    <h3>3. Chỉnh sửa / Ghi đè văn bản</h3>
+    <div class="field">
+      <label>Nội dung mới</label>
+      <input type="text" id="newText" placeholder="Nhập nội dung mới..." />
     </div>
     <div class="row">
       <div class="field">
-        <label>Tọa độ X (pt)</label>
-        <input type="number" id="posX" value="50" />
+        <label>X (pt)</label>
+        <input type="number" id="posX" step="0.5" value="50" />
       </div>
       <div class="field">
-        <label>Tọa độ Y (pt)</label>
-        <input type="number" id="posY" value="750" />
+        <label>Y (pt)</label>
+        <input type="number" id="posY" step="0.5" value="700" />
       </div>
-    </div>
-    <div class="row">
       <div class="field">
         <label>Cỡ chữ</label>
-        <input type="number" id="fontSize" value="16" min="6" max="120" />
+        <input type="number" id="fontSize" step="0.5" value="11" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Rộng vùng che (W)</label>
+        <input type="number" id="coverW" step="1" value="120" />
+      </div>
+      <div class="field">
+        <label>Cao vùng che (H)</label>
+        <input type="number" id="coverH" step="1" value="14" />
       </div>
       <div class="field">
         <label>Màu chữ</label>
-        <input type="color" id="textColor" value="#d32f2f" />
+        <input type="color" id="textColor" value="#000000" />
       </div>
     </div>
-    <button type="button" id="addTextBtn">Chèn chữ vào trang hiện tại</button>
-
-    <h3>3. Thao tác trang hiện tại</h3>
-    <div class="row">
-      <button type="button" class="secondary" id="rotatePageBtn">Xoay +90°</button>
-      <button type="button" class="danger" id="deletePageBtn">Xóa trang này</button>
-    </div>
-
-    <h3>4. Ghép thêm file PDF khác</h3>
     <div class="field">
-      <input type="file" id="mergePdfInput" accept="application/pdf" multiple />
-      <button type="button" class="secondary" id="mergePdfBtn">Ghép vào cuối tài liệu</button>
+      <label><input type="checkbox" id="coverOld" checked /> Che vùng chữ cũ bằng nền trắng trước khi ghi</label>
     </div>
+    <button type="button" id="applyEditBtn">Áp dụng chỉnh sửa vào trang</button>
 
-    <button type="button" class="success" id="downloadBtn">Lưu & Tải file PDF về máy</button>
-    <div id="status">Vui lòng tải lên một file PDF để bắt đầu.</div>
+    <button type="button" class="green" id="saveBtn">Tải file PDF đã sửa</button>
+    <div id="status">Hãy chọn một file PDF có lớp văn bản (text PDF).</div>
   </div>
 
-  <!-- CỘT PHẢI: XEM TRƯỚC TRANG PDF -->
-  <div class="panel">
-    <div class="preview-toolbar">
+  <div class="card">
+    <div class="toolbar">
       <div>
-        <button type="button" class="secondary" id="prevPageBtn">◀ Trang trước</button>
-        <button type="button" class="secondary" id="nextPageBtn">Trang sau ▶</button>
+        <button type="button" class="gray" id="prevBtn">◀ Trước</button>
+        <button type="button" class="gray" id="nextBtn">Sau ▶</button>
       </div>
-      <div id="pageInfo" style="font-weight: 600;">Trang: 0 / 0</div>
-      <div style="font-size: 12px; color: #64748b;">Mẹo: Click chuột lên trang để lấy tọa độ X, Y</div>
+      <div id="pageLabel" style="font-weight:600;">Trang 0 / 0</div>
+      <div style="font-size:12px; color:#475569;">Click trực tiếp lên chữ trên trang để chọn</div>
     </div>
-    <div class="canvas-wrapper">
+    <div class="viewer-box">
       <canvas id="pdfCanvas"></canvas>
     </div>
   </div>
 </div>
 
 <script>
-  // Cấu hình worker cho PDF.js
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-  const { PDFDocument, rgb, degrees } = PDFLib;
+  const { PDFDocument, rgb } = PDFLib;
 
-  let currentPdfBytes = null; // Lưu dữ liệu PDF hiện tại (Uint8Array)
-  let currentPageNum = 1;     // Trang đang xem (tính từ 1)
-  let totalPages = 0;
-  let cachedFontBytes = null; // Cache font tiếng Việt để dùng nhiều lần
-  let currentViewport = null; // Lưu thông tin kích thước hiển thị để quy đổi tọa độ click
+  let pdfBytes = null;
+  let pageNum = 1;
+  let numPages = 0;
+  let viewport = null;
+  let extractedItems = []; // Lưu các đoạn text đọc được trên trang hiện tại
+  let fontCache = null;
 
   const canvas = document.getElementById('pdfCanvas');
   const ctx = canvas.getContext('2d');
   const statusEl = document.getElementById('status');
 
-  function setStatus(msg) {
-    statusEl.textContent = msg;
+  const setStatus = (msg) => (statusEl.textContent = msg);
+
+  // Tải font Roboto hỗ trợ tiếng Việt
+  async function getFontBytes() {
+    if (fontCache) return fontCache;
+    const url = 'https://cdn.jsdelivr.net/gh/googlefonts/roboto@main/src/hinted/Roboto-Regular.ttf';
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Không tải được font tiếng Việt.');
+    fontCache = await res.arrayBuffer();
+    return fontCache;
   }
 
-  // Tải font Roboto hỗ trợ tiếng Việt có dấu từ CDN
-  async function getVietnameseFontBytes() {
-    if (cachedFontBytes) return cachedFontBytes;
-    setStatus('Đang tải font tiếng Việt (chỉ tải 1 lần)...');
-    const fontUrl = 'https://cdn.jsdelivr.net/gh/googlefonts/roboto@main/src/hinted/Roboto-Regular.ttf';
-    const res = await fetch(fontUrl);
-    if (!res.ok) throw new Error('Không thể tải font tiếng Việt từ CDN.');
-    cachedFontBytes = await res.arrayBuffer();
-    return cachedFontBytes;
-  }
-
-  // Chuyển mã màu Hex (#ff0000) sang rgb của pdf-lib
   function hexToRgb(hex) {
-    const clean = hex.replace('#', '');
-    const bigint = parseInt(clean, 16);
-    const r = ((bigint >> 16) & 255) / 255;
-    const g = ((bigint >> 8) & 255) / 255;
-    const b = (bigint & 255) / 255;
-    return rgb(r, g, b);
+    const c = hex.replace('#', '');
+    const n = parseInt(c, 16);
+    return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
   }
 
-  // Render trang PDF hiện tại lên Canvas bằng PDF.js
-  async function renderPreview() {
-    if (!currentPdfBytes) return;
+  // Đổ danh sách text đọc được ra panel bên trái
+  function renderTextList(filter = '') {
+    const listEl = document.getElementById('textItemsList');
+    const q = filter.trim().toLowerCase();
+    const filtered = extractedItems.filter(it => it.str.toLowerCase().includes(q));
 
-    const loadingTask = pdfjsLib.getDocument({ data: currentPdfBytes.slice(0) });
-    const pdf = await loadingTask.promise;
-    totalPages = pdf.numPages;
+    if (!filtered.length) {
+      listEl.innerHTML = '<div style="color:#64748b;padding:6px;">Không tìm thấy đoạn văn bản nào.</div>';
+      return;
+    }
 
-    if (currentPageNum > totalPages) currentPageNum = totalPages;
-    if (currentPageNum < 1) currentPageNum = 1;
+    listEl.innerHTML = '';
+    filtered.forEach((it) => {
+      const div = document.createElement('div');
+      div.className = 'text-item';
+      div.innerHTML = `<strong>${escapeHtml(it.str)}</strong> <span style="color:#64748b;">(${Math.round(it.pdfX)}, ${Math.round(it.pdfY)})</span>`;
+      div.onclick = () => selectTextItem(it);
+      listEl.appendChild(div);
+    });
+  }
 
-    document.getElementById('pageInfo').textContent = `Trang: ${currentPageNum} / ${totalPages}`;
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+  }
 
-    const page = await pdf.getPage(currentPageNum);
-    const scale = 1.3;
-    const viewport = page.getViewport({ scale });
-    currentViewport = viewport;
+  // Điền thông tin của item được chọn vào form sửa
+  function selectTextItem(it) {
+    document.getElementById('newText').value = it.str;
+    document.getElementById('posX').value = it.pdfX.toFixed(1);
+    document.getElementById('posY').value = it.pdfY.toFixed(1);
+    document.getElementById('fontSize').value = Math.max(6, Math.round(it.fontSize || 11));
+    document.getElementById('coverW').value = Math.max(20, Math.ceil(it.pdfWidth + 4));
+    document.getElementById('coverH').value = Math.max(10, Math.ceil((it.fontSize || 11) + 4));
+    setStatus(`Đã chọn: "${it.str}" tại (${it.pdfX.toFixed(1)}, ${it.pdfY.toFixed(1)}).`);
+  }
 
+  async function renderPage() {
+    if (!pdfBytes) return;
+    const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
+    numPages = pdf.numPages;
+    if (pageNum < 1) pageNum = 1;
+    if (pageNum > numPages) pageNum = numPages;
+
+    document.getElementById('pageLabel').textContent = `Trang ${pageNum} / ${numPages}`;
+
+    const page = await pdf.getPage(pageNum);
+    viewport = page.getViewport({ scale: 1.35 });
     canvas.width = viewport.width;
     canvas.height = viewport.height;
 
     await page.render({ canvasContext: ctx, viewport }).promise;
+
+    // Đọc lớp văn bản của trang
+    const textContent = await page.getTextContent();
+    extractedItems = [];
+
+    for (const item of textContent.items) {
+      if (!item.str || !item.str.trim()) continue;
+      // item.transform = [a, b, c, d, tx, ty] trong hệ tọa độ PDF
+      const tx = item.transform[4];
+      const ty = item.transform[5];
+      const fontSize = Math.hypot(item.transform[0], item.transform[1]) || item.height || 10;
+      const pdfWidth = item.width || (item.str.length * fontSize * 0.5);
+
+      // Chuyển góc (tx, ty) sang tọa độ canvas để hỗ trợ click chọn
+      const [cx, cy] = viewport.convertToViewportPoint(tx, ty);
+      const cw = pdfWidth * viewport.scale;
+      const ch = fontSize * viewport.scale;
+
+      extractedItems.push({
+        str: item.str,
+        pdfX: tx,
+        pdfY: ty,
+        pdfWidth,
+        fontSize,
+        canvasRect: {
+          left: cx,
+          top: cy - ch,
+          right: cx + cw,
+          bottom: cy + 4
+        }
+      });
+    }
+
+    renderTextList(document.getElementById('searchText').value);
   }
 
-  // Click lên Canvas để tự động điền tọa độ X, Y chuẩn của PDF (gốc dưới-trái)
+  // Click trực tiếp lên canvas để chọn cụm chữ gần nhất
   canvas.addEventListener('click', (e) => {
-    if (!currentViewport) return;
+    if (!viewport || !extractedItems.length) return;
     const rect = canvas.getBoundingClientRect();
-    // Tính tỷ lệ giữa kích thước thực của canvas và kích thước hiển thị CSS
     const scaleX = canvas.width / rect.width;
     const scaleY = canvas.height / rect.height;
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
 
-    const canvasX = (e.clientX - rect.left) * scaleX;
-    const canvasY = (e.clientY - rect.top) * scaleY;
+    const hit = extractedItems.find(it =>
+      x >= it.canvasRect.left && x <= it.canvasRect.right &&
+      y >= it.canvasRect.top && y <= it.canvasRect.bottom
+    );
 
-    // Quy đổi về hệ tọa độ PDF (điểm point, gốc dưới cùng bên trái)
-    const [pdfX, pdfY] = currentViewport.convertToPdfPoint(canvasX, canvasY);
-
-    document.getElementById('posX').value = Math.round(pdfX);
-    document.getElementById('posY').value = Math.round(pdfY);
-    setStatus(`Đã chọn tọa độ: X = ${Math.round(pdfX)}, Y = ${Math.round(pdfY)} trên trang ${currentPageNum}.`);
+    if (hit) {
+      selectTextItem(hit);
+    } else {
+      const [pdfX, pdfY] = viewport.convertToPdfPoint(x, y);
+      document.getElementById('posX').value = pdfX.toFixed(1);
+      document.getElementById('posY').value = pdfY.toFixed(1);
+      setStatus(`Không trúng chữ có sẵn — đã lấy tọa độ trống (${pdfX.toFixed(1)}, ${pdfY.toFixed(1)}).`);
+    }
   });
 
-  // 1. Nạp file PDF chính
-  document.getElementById('mainPdfInput').addEventListener('change', async (e) => {
+  document.getElementById('pdfInput').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    try {
-      const buf = await file.arrayBuffer();
-      currentPdfBytes = new Uint8Array(buf);
-      currentPageNum = 1;
-      await renderPreview();
-      setStatus(`Đã mở "${file.name}" (${totalPages} trang).`);
-    } catch (err) {
-      setStatus('Lỗi mở file PDF: ' + err.message);
-    }
+    pdfBytes = new Uint8Array(await file.arrayBuffer());
+    pageNum = 1;
+    await renderPage();
+    setStatus(`Đã mở "${file.name}". Đọc được ${extractedItems.length} đoạn text ở trang 1.`);
   });
 
-  // Chuyển trang xem trước
-  document.getElementById('prevPageBtn').addEventListener('click', async () => {
-    if (!currentPdfBytes || currentPageNum <= 1) return;
-    currentPageNum--;
-    await renderPreview();
+  document.getElementById('searchText').addEventListener('input', (e) => {
+    renderTextList(e.target.value);
   });
 
-  document.getElementById('nextPageBtn').addEventListener('click', async () => {
-    if (!currentPdfBytes || currentPageNum >= totalPages) return;
-    currentPageNum++;
-    await renderPreview();
+  document.getElementById('prevBtn').addEventListener('click', async () => {
+    if (pageNum > 1) { pageNum--; await renderPage(); }
   });
 
-  // 2. Chèn chữ tiếng Việt vào trang hiện tại
-  document.getElementById('addTextBtn').addEventListener('click', async () => {
-    if (!currentPdfBytes) return setStatus('Hãy mở một file PDF trước.');
-    const text = document.getElementById('noteText').value;
-    if (!text.trim()) return setStatus('Vui lòng nhập nội dung chữ cần chèn.');
+  document.getElementById('nextBtn').addEventListener('click', async () => {
+    if (pageNum < numPages) { pageNum++; await renderPage(); }
+  });
+
+  document.getElementById('applyEditBtn').addEventListener('click', async () => {
+    if (!pdfBytes) return setStatus('Hãy mở file PDF trước.');
+    const text = document.getElementById('newText').value;
+    if (!text.trim()) return setStatus('Vui lòng nhập nội dung mới.');
 
     try {
-      const pdfDoc = await PDFDocument.load(currentPdfBytes);
-      pdfDoc.registerFontkit(fontkit);
+      setStatus('Đang áp dụng chỉnh sửa...');
+      const doc = await PDFDocument.load(pdfBytes);
+      doc.registerFontkit(fontkit);
+      const font = await doc.embedFont(await getFontBytes());
 
-      const fontBytes = await getVietnameseFontBytes();
-      const customFont = await pdfDoc.embedFont(fontBytes);
-
-      const page = pdfDoc.getPage(currentPageNum - 1);
-      const x = parseFloat(document.getElementById('posX').value) || 50;
-      const y = parseFloat(document.getElementById('posY').value) || 50;
-      const size = parseFloat(document.getElementById('fontSize').value) || 16;
+      const page = doc.getPage(pageNum - 1);
+      const x = parseFloat(document.getElementById('posX').value) || 0;
+      const y = parseFloat(document.getElementById('posY').value) || 0;
+      const size = parseFloat(document.getElementById('fontSize').value) || 11;
+      const w = parseFloat(document.getElementById('coverW').value) || 100;
+      const h = parseFloat(document.getElementById('coverH').value) || 14;
       const color = hexToRgb(document.getElementById('textColor').value);
+      const shouldCover = document.getElementById('coverOld').checked;
 
-      page.drawText(text, { x, y, size, font: customFont, color });
-
-      currentPdfBytes = await pdfDoc.save();
-      await renderPreview();
-      setStatus(`Đã chèn chữ "${text}" vào trang ${currentPageNum}.`);
-    } catch (err) {
-      console.error(err);
-      setStatus('Lỗi chèn chữ: ' + err.message);
-    }
-  });
-
-  // 3a. Xoay trang hiện tại +90 độ
-  document.getElementById('rotatePageBtn').addEventListener('click', async () => {
-    if (!currentPdfBytes) return setStatus('Hãy mở một file PDF trước.');
-    try {
-      const pdfDoc = await PDFDocument.load(currentPdfBytes);
-      const page = pdfDoc.getPage(currentPageNum - 1);
-      const currentAngle = page.getRotation().angle;
-      page.setRotation(degrees((currentAngle + 90) % 360));
-
-      currentPdfBytes = await pdfDoc.save();
-      await renderPreview();
-      setStatus(`Đã xoay trang ${currentPageNum} thêm 90°.`);
-    } catch (err) {
-      setStatus('Lỗi xoay trang: ' + err.message);
-    }
-  });
-
-  // 3b. Xóa trang hiện tại
-  document.getElementById('deletePageBtn').addEventListener('click', async () => {
-    if (!currentPdfBytes) return setStatus('Hãy mở một file PDF trước.');
-    if (totalPages <= 1) return setStatus('Không thể xóa trang duy nhất của tài liệu.');
-    try {
-      const pdfDoc = await PDFDocument.load(currentPdfBytes);
-      pdfDoc.removePage(currentPageNum - 1);
-
-      currentPdfBytes = await pdfDoc.save();
-      await renderPreview();
-      setStatus(`Đã xóa trang. Tài liệu còn ${totalPages} trang.`);
-    } catch (err) {
-      setStatus('Lỗi xóa trang: ' + err.message);
-    }
-  });
-
-  // 4. Ghép thêm file PDF khác vào cuối
-  document.getElementById('mergePdfBtn').addEventListener('click', async () => {
-    if (!currentPdfBytes) return setStatus('Hãy mở file PDF chính trước.');
-    const files = document.getElementById('mergePdfInput').files;
-    if (!files.length) return setStatus('Hãy chọn ít nhất 1 file PDF để ghép.');
-
-    try {
-      setStatus('Đang ghép các file PDF...');
-      const mainDoc = await PDFDocument.load(currentPdfBytes);
-
-      for (const file of files) {
-        const extraBytes = await file.arrayBuffer();
-        const extraDoc = await PDFDocument.load(extraBytes);
-        const copiedPages = await mainDoc.copyPages(extraDoc, extraDoc.getPageIndices());
-        copiedPages.forEach((p) => mainDoc.addPage(p));
+      if (shouldCover) {
+        page.drawRectangle({
+          x: x - 1,
+          y: y - 2,
+          width: w,
+          height: h,
+          color: rgb(1, 1, 1),
+        });
       }
 
-      currentPdfBytes = await mainDoc.save();
-      await renderPreview();
-      setStatus(`Ghép thành công! Tổng số trang hiện tại: ${totalPages}.`);
+      page.drawText(text, { x, y, size, font, color });
+
+      pdfBytes = await doc.save();
+      await renderPage();
+      setStatus(`Đã cập nhật văn bản "${text}" tại (${x}, ${y}).`);
     } catch (err) {
-      setStatus('Lỗi ghép PDF: ' + err.message);
+      console.error(err);
+      setStatus('Lỗi chỉnh sửa: ' + err.message);
     }
   });
 
-  // 5. Xuất & Tải file PDF về máy
-  document.getElementById('downloadBtn').addEventListener('click', () => {
-    if (!currentPdfBytes) return setStatus('Chưa có dữ liệu PDF để tải về.');
-    const blob = new Blob([currentPdfBytes], { type: 'application/pdf' });
+  document.getElementById('saveBtn').addEventListener('click', () => {
+    if (!pdfBytes) return setStatus('Chưa có file PDF để tải.');
+    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'tai-lieu-da-chinh-sua.pdf';
+    a.download = 'pdf-da-sua-van-ban.pdf';
     a.click();
     URL.revokeObjectURL(url);
-    setStatus('Đã tải file "tai-lieu-da-chinh-sua.pdf" về máy.');
+    setStatus('Đã tải file "pdf-da-sua-van-ban.pdf".');
   });
 </script>
-
 </body>
-</html>
+  </html>
+  
