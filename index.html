@@ -3,58 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đọc & Chỉnh sửa văn bản PDF trên trình duyệt</title>
+  <title>Trình đọc & chỉnh sửa PDF / Ảnh toàn diện</title>
 
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
   <style>
     * { box-sizing: border-box; }
     body {
       font-family: 'Segoe UI', Arial, sans-serif;
       margin: 0;
-      padding: 18px;
+      padding: 16px;
       background: #f1f5f9;
       color: #0f172a;
     }
     .layout {
-      max-width: 1280px;
+      max-width: 1340px;
       margin: 0 auto;
       display: grid;
-      grid-template-columns: 410px 1fr;
-      gap: 18px;
+      grid-template-columns: 430px 1fr;
+      gap: 16px;
     }
-    @media (max-width: 960px) {
+    @media (max-width: 980px) {
       .layout { grid-template-columns: 1fr; }
     }
     .card {
       background: #fff;
-      padding: 18px;
+      padding: 16px;
       border-radius: 10px;
       box-shadow: 0 2px 10px rgba(0,0,0,0.06);
     }
-    h2 { margin: 0 0 12px; font-size: 18px; }
-    h3 { margin: 16px 0 8px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 14px; }
-    .field { margin-bottom: 10px; }
-    label { display: block; font-size: 12.5px; font-weight: 600; margin-bottom: 4px; color: #334155; }
-    input[type="text"], input[type="number"], input[type="color"] {
+    h2 { margin: 0 0 10px; font-size: 18px; }
+    h3 { margin: 12px 0 6px; padding-top: 10px; border-top: 1px solid #e2e8f0; font-size: 13.5px; color: #334155; }
+    .field { margin-bottom: 8px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; color: #334155; }
+    input[type="text"], input[type="number"], input[type="color"], select {
       width: 100%;
-      padding: 7px 9px;
+      padding: 6px 8px;
       border: 1px solid #cbd5e1;
       border-radius: 6px;
-      font-size: 13.5px;
+      font-size: 13px;
     }
-    input[type="color"] { height: 34px; padding: 2px; cursor: pointer; }
+    input[type="color"] { height: 32px; padding: 2px; cursor: pointer; }
     .row { display: flex; gap: 8px; }
     .row .field { flex: 1; }
     button {
       width: 100%;
-      padding: 8px 12px;
+      padding: 8px 10px;
       border: none;
       border-radius: 6px;
       font-weight: 600;
-      font-size: 13.5px;
+      font-size: 13px;
       cursor: pointer;
       background: #2563eb;
       color: #fff;
@@ -63,26 +64,40 @@
     button:hover { background: #1d4ed8; }
     button.gray { background: #475569; }
     button.gray:hover { background: #334155; }
-    button.green { background: #16a34a; padding: 11px; font-size: 14.5px; margin-top: 14px; }
+    button.amber { background: #d97706; }
+    button.amber:hover { background: #b45309; }
+    button.red { background: #dc2626; }
+    button.red:hover { background: #b91c1c; }
+    button.green { background: #16a34a; }
     button.green:hover { background: #15803d; }
 
-    .text-list {
-      max-height: 170px;
+    .list-box {
+      max-height: 135px;
       overflow-y: auto;
       border: 1px solid #e2e8f0;
       border-radius: 6px;
-      padding: 6px;
+      padding: 5px;
       background: #f8fafc;
-      font-size: 12.5px;
+      font-size: 12px;
     }
-    .text-item {
-      padding: 5px 7px;
+    .list-item {
+      padding: 4px 6px;
       border-radius: 4px;
       cursor: pointer;
       border-bottom: 1px dashed #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
     }
-    .text-item:hover { background: #dbeafe; }
-    .text-item:last-child { border-bottom: none; }
+    .list-item:hover { background: #dbeafe; }
+    .mini-del {
+      width: auto;
+      margin: 0;
+      padding: 2px 6px;
+      font-size: 11px;
+      background: #ef4444;
+    }
 
     .toolbar {
       display: flex;
@@ -92,49 +107,70 @@
       gap: 8px;
       margin-bottom: 10px;
     }
-    .toolbar button { width: auto; margin: 0; padding: 6px 12px; }
+    .toolbar button { width: auto; margin: 0; padding: 6px 11px; }
     .viewer-box {
       background: #cbd5e1;
       border-radius: 8px;
       padding: 14px;
       text-align: center;
       overflow: auto;
-      min-height: 560px;
+      min-height: 580px;
     }
-    #pdfCanvas {
+    #mainCanvas {
       background: #fff;
       box-shadow: 0 4px 14px rgba(0,0,0,0.16);
       max-width: 100%;
-      cursor: pointer;
+      cursor: crosshair;
     }
     #status {
       margin-top: 10px;
       padding: 9px 10px;
       background: #f1f5f9;
+      border-left: 4px solid #2563eb;
       border-radius: 6px;
-      font-size: 12.5px;
+      font-size: 12px;
       color: #1e293b;
+      word-break: break-word;
+    }
+    .error-box {
+      border-left-color: #dc2626 !important;
+      background: #fef2f2 !important;
+      color: #991b1b !important;
     }
   </style>
 </head>
 <body>
 
 <div class="layout">
+  <!-- BẢNG ĐIỀU KHIỂN -->
   <div class="card">
-    <h2>Đọc & Sửa văn bản PDF</h2>
+    <h2>Đọc & Chỉnh sửa PDF / Ảnh</h2>
 
     <div class="field">
-      <label>1. Chọn file PDF</label>
-      <input type="file" id="pdfInput" accept="application/pdf" />
+      <label>1. Chọn tệp (PDF, JPG, PNG, WEBP)</label>
+      <input type="file" id="fileInput" accept="application/pdf,image/*" />
     </div>
 
-    <h3>2. Đọc & chọn văn bản có sẵn trên trang</h3>
-    <div class="field">
-      <input type="text" id="searchText" placeholder="Lọc nhanh chữ trên trang (VD: Buyee, 4,900)..." />
+    <div class="row">
+      <div class="field">
+        <label>Ngôn ngữ OCR</label>
+        <select id="ocrLang">
+          <option value="eng+vie" selected>Anh + Việt (eng+vie)</option>
+          <option value="eng">Tiếng Anh / Số (eng)</option>
+          <option value="vie">Tiếng Việt (vie)</option>
+          <option value="eng+vie+jpn">Anh + Việt + Nhật</option>
+        </select>
+      </div>
+      <div class="field" style="display:flex;align-items:flex-end;">
+        <button type="button" class="amber" id="ocrBtn">Đọc chữ (OCR)</button>
+      </div>
     </div>
-    <div class="text-list" id="textItemsList">Chưa có dữ liệu văn bản.</div>
 
-    <h3>3. Chỉnh sửa / Ghi đè văn bản</h3>
+    <h3>2. Văn bản đọc được trên trang</h3>
+    <input type="text" id="searchText" placeholder="Tìm nhanh chữ trên trang..." style="margin-bottom:5px;" />
+    <div class="list-box" id="textItemsList">Chưa có dữ liệu văn bản.</div>
+
+    <h3>3. Thêm chỉnh sửa mới</h3>
     <div class="field">
       <label>Nội dung mới</label>
       <input type="text" id="newText" placeholder="Nhập nội dung mới..." />
@@ -150,267 +186,284 @@
       </div>
       <div class="field">
         <label>Cỡ chữ</label>
-        <input type="number" id="fontSize" step="0.5" value="11" />
+        <input type="number" id="fontSize" step="0.5" value="12" />
       </div>
     </div>
     <div class="row">
       <div class="field">
-        <label>Rộng vùng che (W)</label>
+        <label>Rộng che (W)</label>
         <input type="number" id="coverW" step="1" value="120" />
       </div>
       <div class="field">
-        <label>Cao vùng che (H)</label>
-        <input type="number" id="coverH" step="1" value="14" />
+        <label>Cao che (H)</label>
+        <input type="number" id="coverH" step="1" value="15" />
       </div>
       <div class="field">
         <label>Màu chữ</label>
         <input type="color" id="textColor" value="#000000" />
       </div>
+      <div class="field">
+        <label>Màu nền che</label>
+        <input type="color" id="bgColor" value="#ffffff" />
+      </div>
     </div>
-    <div class="field">
-      <label><input type="checkbox" id="coverOld" checked /> Che vùng chữ cũ bằng nền trắng trước khi ghi</label>
+    <div class="row" style="align-items:center;margin-bottom:6px;">
+      <label style="margin:0;"><input type="checkbox" id="coverOld" checked /> Che vùng cũ</label>
+      <label style="margin:0;"><input type="checkbox" id="autoBg" checked /> Tự dò màu nền</label>
     </div>
-    <button type="button" id="applyEditBtn">Áp dụng chỉnh sửa vào trang</button>
+    <button type="button" id="addEditBtn">+ Thêm chỉnh sửa này</button>
 
-    <button type="button" class="green" id="saveBtn">Tải file PDF đã sửa</button>
-    <div id="status">Hãy chọn một file PDF có lớp văn bản (text PDF).</div>
+    <h3>4. Danh sách các mục đã sửa (hỗ trợ Undo)</h3>
+    <div class="list-box" id="editsList">Chưa có mục chỉnh sửa nào.</div>
+    <div class="row" style="margin-top:4px;">
+      <button type="button" class="gray" id="undoBtn">↩ Hoàn tác (Undo)</button>
+      <button type="button" class="red" id="clearEditsBtn">Xóa hết sửa đổi</button>
+    </div>
+
+    <h3>5. Xuất & Tải tệp kết quả</h3>
+    <div class="row">
+      <button type="button" class="green" id="savePdfBtn">Tải PDF</button>
+      <button type="button" class="green" id="savePngBtn">Tải PNG</button>
+      <button type="button" class="green" id="saveJpgBtn">Tải JPG</button>
+    </div>
+
+    <div id="status">Đang khởi tạo...</div>
   </div>
 
+  <!-- KHUNG XEM TRƯỚC -->
   <div class="card">
     <div class="toolbar">
       <div>
-        <button type="button" class="gray" id="prevBtn">◀ Trước</button>
-        <button type="button" class="gray" id="nextBtn">Sau ▶</button>
+        <button type="button" class="gray" id="prevBtn">◀ Trang trước</button>
+        <button type="button" class="gray" id="nextBtn">Trang sau ▶</button>
       </div>
-      <div id="pageLabel" style="font-weight:600;">Trang 0 / 0</div>
-      <div style="font-size:12px; color:#475569;">Click trực tiếp lên chữ trên trang để chọn</div>
+      <div id="pageLabel" style="font-weight:600;">Chưa mở tệp</div>
+      <div style="font-size:12px; color:#475569;">Click trực tiếp lên chữ để chọn & dò màu nền</div>
     </div>
     <div class="viewer-box">
-      <canvas id="pdfCanvas"></canvas>
+      <canvas id="mainCanvas"></canvas>
     </div>
   </div>
 </div>
 
 <script>
-  pdfjsLib.GlobalWorkerOptions.workerSrc =
-    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const statusEl = document.getElementById('status');
+  function setStatus(msg, isError = false) {
+    statusEl.textContent = msg;
+    statusEl.className = isError ? 'error-box' : '';
+  }
 
-  const { PDFDocument, rgb } = PDFLib;
+  if (typeof pdfjsLib === 'undefined' || typeof PDFLib === 'undefined' || typeof Tesseract === 'undefined') {
+    setStatus('Không tải được đủ thư viện từ CDN. Hãy kiểm tra mạng và mở qua local server.', true);
+  } else {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    setStatus('Sẵn sàng. Hãy chọn tệp PDF hoặc tệp ảnh.');
+  }
 
-  let pdfBytes = null;
+  const canvas = document.getElementById('mainCanvas');
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  // Canvas ẩn giữ bản gốc sạch (chưa vẽ lớp sửa) để render lại mượt mà khi Undo/Xóa
+  const baseCanvas = document.createElement('canvas');
+  const baseCtx = baseCanvas.getContext('2d', { willReadFrequently: true });
+
+  let mode = null; // 'pdf' | 'image'
+  let originalPdfBytes = null;
   let pageNum = 1;
-  let numPages = 0;
+  let numPages = 1;
   let viewport = null;
-  let extractedItems = []; // Lưu các đoạn text đọc được trên trang hiện tại
+  let docSize = { width: 595, height: 842 };
+  let extractedItems = [];
+  let sourceImage = null;
   let fontCache = null;
 
-  const canvas = document.getElementById('pdfCanvas');
-  const ctx = canvas.getContext('2d');
-  const statusEl = document.getElementById('status');
+  // Danh sách các chỉnh sửa theo từng trang: { [pageNumber]: Array<EditObj> }
+  let editsByPage = {};
 
-  const setStatus = (msg) => (statusEl.textContent = msg);
+  function getPageEdits(p = pageNum) {
+    if (!editsByPage[p]) editsByPage[p] = [];
+    return editsByPage[p];
+  }
 
-  // Tải font Roboto hỗ trợ tiếng Việt
   async function getFontBytes() {
     if (fontCache) return fontCache;
     const url = 'https://cdn.jsdelivr.net/gh/googlefonts/roboto@main/src/hinted/Roboto-Regular.ttf';
     const res = await fetch(url);
-    if (!res.ok) throw new Error('Không tải được font tiếng Việt.');
+    if (!res.ok) throw new Error('Không tải được font tiếng Việt Roboto.');
     fontCache = await res.arrayBuffer();
     return fontCache;
   }
 
-  function hexToRgb(hex) {
+  function hexToRgbObj(hex) {
     const c = hex.replace('#', '');
     const n = parseInt(c, 16);
-    return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+    return {
+      r: ((n >> 16) & 255) / 255,
+      g: ((n >> 8) & 255) / 255,
+      b: (n & 255) / 255
+    };
   }
 
-  // Đổ danh sách text đọc được ra panel bên trái
-  function renderTextList(filter = '') {
-    const listEl = document.getElementById('textItemsList');
-    const q = filter.trim().toLowerCase();
-    const filtered = extractedItems.filter(it => it.str.toLowerCase().includes(q));
-
-    if (!filtered.length) {
-      listEl.innerHTML = '<div style="color:#64748b;padding:6px;">Không tìm thấy đoạn văn bản nào.</div>';
-      return;
-    }
-
-    listEl.innerHTML = '';
-    filtered.forEach((it) => {
-      const div = document.createElement('div');
-      div.className = 'text-item';
-      div.innerHTML = `<strong>${escapeHtml(it.str)}</strong> <span style="color:#64748b;">(${Math.round(it.pdfX)}, ${Math.round(it.pdfY)})</span>`;
-      div.onclick = () => selectTextItem(it);
-      listEl.appendChild(div);
-    });
+  function rgbToHex(r, g, b) {
+    return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
   }
 
   function escapeHtml(s) {
     return s.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 
-  // Điền thông tin của item được chọn vào form sửa
+  // Lấy mẫu màu nền sáng nhất xung quanh vùng tọa độ trên baseCanvas
+  function sampleBackgroundColor(cx, cy, cw, ch) {
+    if (!baseCanvas.width || !baseCanvas.height) return '#ffffff';
+    const samplePoints = [
+      [cx - 3, cy - 3],
+      [cx + cw + 3, cy - 3],
+      [cx - 3, cy + ch + 2],
+      [cx + cw + 3, cy + ch + 2],
+      [cx + cw / 2, cy - 4]
+    ];
+    let best = { lum: -1, r: 255, g: 255, b: 255 };
+    for (const [px, py] of samplePoints) {
+      const ix = Math.max(0, Math.min(baseCanvas.width - 1, Math.round(px)));
+      const iy = Math.max(0, Math.min(baseCanvas.height - 1, Math.round(py)));
+      const d = baseCtx.getImageData(ix, iy, 1, 1).data;
+      const lum = 0.299 * d[0] + 0.587 * d[1] + 0.114 * d[2];
+      if (lum > best.lum) {
+        best = { lum, r: d[0], g: d[1], b: d[2] };
+      }
+    }
+    return rgbToHex(best.r, best.g, best.b);
+  }
+
   function selectTextItem(it) {
     document.getElementById('newText').value = it.str;
     document.getElementById('posX').value = it.pdfX.toFixed(1);
     document.getElementById('posY').value = it.pdfY.toFixed(1);
     document.getElementById('fontSize').value = Math.max(6, Math.round(it.fontSize || 11));
-    document.getElementById('coverW').value = Math.max(20, Math.ceil(it.pdfWidth + 4));
+    document.getElementById('coverW').value = Math.max(16, Math.ceil(it.pdfWidth + 4));
     document.getElementById('coverH').value = Math.max(10, Math.ceil((it.fontSize || 11) + 4));
-    setStatus(`Đã chọn: "${it.str}" tại (${it.pdfX.toFixed(1)}, ${it.pdfY.toFixed(1)}).`);
+
+    if (document.getElementById('autoBg').checked && it.canvasRect) {
+      const r = it.canvasRect;
+      const detectedBg = sampleBackgroundColor(r.left, r.top, r.right - r.left, r.bottom - r.top);
+      document.getElementById('bgColor').value = detectedBg;
+    }
+    setStatus(`Đã chọn "${it.str}" tại (${it.pdfX.toFixed(1)}, ${it.pdfY.toFixed(1)}).`);
   }
 
-  async function renderPage() {
-    if (!pdfBytes) return;
-    const pdf = await pdfjsLib.getDocument({ data: pdfBytes.slice(0) }).promise;
-    numPages = pdf.numPages;
-    if (pageNum < 1) pageNum = 1;
-    if (pageNum > numPages) pageNum = numPages;
+  function renderTextList(filter = '') {
+    const listEl = document.getElementById('textItemsList');
+    const q = filter.trim().toLowerCase();
+    const filtered = extractedItems.filter(it => it.str.toLowerCase().includes(q));
+    if (!filtered.length) {
+      listEl.innerHTML = '<div style="color:#64748b;padding:5px;">Chưa có chữ (nếu là ảnh/PDF scan, bấm "Đọc chữ (OCR)").</div>';
+      return;
+    }
+    listEl.innerHTML = '';
+    filtered.forEach(it => {
+      const div = document.createElement('div');
+      div.className = 'list-item';
+      div.innerHTML = `<span><strong>${escapeHtml(it.str)}</strong></span><span style="color:#64748b;">(${Math.round(it.pdfX)}, ${Math.round(it.pdfY)})</span>`;
+      div.onclick = () => selectTextItem(it);
+      listEl.appendChild(div);
+    });
+  }
 
-    document.getElementById('pageLabel').textContent = `Trang ${pageNum} / ${numPages}`;
+  function renderEditsList() {
+    const listEl = document.getElementById('editsList');
+    const edits = getPageEdits();
+    if (!edits.length) {
+      listEl.innerHTML = '<div style="color:#64748b;padding:5px;">Chưa có chỉnh sửa nào ở trang này.</div>';
+      return;
+    }
+    listEl.innerHTML = '';
+    edits.forEach((ed, idx) => {
+      const div = document.createElement('div');
+      div.className = 'list-item';
+      div.innerHTML = `<span>#${idx + 1}: <strong>${escapeHtml(ed.text)}</strong> (${Math.round(ed.x)}, ${Math.round(ed.y)})</span>`;
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'mini-del';
+      delBtn.textContent = 'Xóa';
+      delBtn.onclick = () => {
+        edits.splice(idx, 1);
+        redrawOverlay();
+        renderEditsList();
+        setStatus(`Đã xóa mục chỉnh sửa #${idx + 1}.`);
+      };
+      div.appendChild(delBtn);
+      listEl.appendChild(div);
+    });
+  }
 
-    const page = await pdf.getPage(pageNum);
-    viewport = page.getViewport({ scale: 1.35 });
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
+  // Vẽ lại bản gốc + toàn bộ danh sách chỉnh sửa lên canvas hiển thị
+  function redrawOverlay() {
+    if (!baseCanvas.width || !baseCanvas.height) return;
+    canvas.width = baseCanvas.width;
+    canvas.height = baseCanvas.height;
+    ctx.drawImage(baseCanvas, 0, 0);
 
-    await page.render({ canvasContext: ctx, viewport }).promise;
-
-    // Đọc lớp văn bản của trang
-    const textContent = await page.getTextContent();
-    extractedItems = [];
-
-    for (const item of textContent.items) {
-      if (!item.str || !item.str.trim()) continue;
-      // item.transform = [a, b, c, d, tx, ty] trong hệ tọa độ PDF
-      const tx = item.transform[4];
-      const ty = item.transform[5];
-      const fontSize = Math.hypot(item.transform[0], item.transform[1]) || item.height || 10;
-      const pdfWidth = item.width || (item.str.length * fontSize * 0.5);
-
-      // Chuyển góc (tx, ty) sang tọa độ canvas để hỗ trợ click chọn
-      const [cx, cy] = viewport.convertToViewportPoint(tx, ty);
-      const cw = pdfWidth * viewport.scale;
-      const ch = fontSize * viewport.scale;
-
-      extractedItems.push({
-        str: item.str,
-        pdfX: tx,
-        pdfY: ty,
-        pdfWidth,
-        fontSize,
-        canvasRect: {
-          left: cx,
-          top: cy - ch,
-          right: cx + cw,
-          bottom: cy + 4
+    const edits = getPageEdits();
+    for (const ed of edits) {
+      if (mode === 'pdf' && viewport) {
+        const [cx, cyBaseline] = viewport.convertToViewportPoint(ed.x, ed.y);
+        const cw = ed.w * viewport.scale;
+        const ch = ed.h * viewport.scale;
+        const fSize = ed.size * viewport.scale;
+        if (ed.cover) {
+          ctx.fillStyle = ed.bgColor;
+          ctx.fillRect(cx - 1, cyBaseline - ch + 2, cw, ch);
         }
-      });
+        ctx.fillStyle = ed.textColor;
+        ctx.font = `${fSize}px Roboto, Arial, sans-serif`;
+        ctx.fillText(ed.text, cx, cyBaseline);
+      } else if (mode === 'image' && sourceImage) {
+        const rx = canvas.width / docSize.width;
+        const ry = canvas.height / docSize.height;
+        const cx = ed.x * rx;
+        const cyBaseline = (docSize.height - ed.y) * ry;
+        const cw = ed.w * rx;
+        const ch = ed.h * ry;
+        if (ed.cover) {
+          ctx.fillStyle = ed.bgColor;
+          ctx.fillRect(cx - 1, cyBaseline - ch + 2, cw, ch);
+        }
+        ctx.fillStyle = ed.textColor;
+        ctx.font = `${ed.size * ry}px Roboto, Arial, sans-serif`;
+        ctx.fillText(ed.text, cx, cyBaseline);
+      }
     }
-
-    renderTextList(document.getElementById('searchText').value);
   }
 
-  // Click trực tiếp lên canvas để chọn cụm chữ gần nhất
-  canvas.addEventListener('click', (e) => {
-    if (!viewport || !extractedItems.length) return;
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    const x = (e.clientX - rect.left) * scaleX;
-    const y = (e.clientY - rect.top) * scaleY;
+  async function loadBasePage(autoOcrIfEmpty = true) {
+    if (mode === 'pdf' && originalPdfBytes) {
+      const pdf = await pdfjsLib.getDocument({ data: originalPdfBytes.slice(0) }).promise;
+      numPages = pdf.numPages;
+      if (pageNum < 1) pageNum = 1;
+      if (pageNum > numPages) pageNum = numPages;
 
-    const hit = extractedItems.find(it =>
-      x >= it.canvasRect.left && x <= it.canvasRect.right &&
-      y >= it.canvasRect.top && y <= it.canvasRect.bottom
-    );
+      document.getElementById('pageLabel').textContent = `PDF - Trang ${pageNum} / ${numPages}`;
+      const page = await pdf.getPage(pageNum);
+      const rawVp = page.getViewport({ scale: 1 });
+      docSize = { width: rawVp.width, height: rawVp.height };
 
-    if (hit) {
-      selectTextItem(hit);
-    } else {
-      const [pdfX, pdfY] = viewport.convertToPdfPoint(x, y);
-      document.getElementById('posX').value = pdfX.toFixed(1);
-      document.getElementById('posY').value = pdfY.toFixed(1);
-      setStatus(`Không trúng chữ có sẵn — đã lấy tọa độ trống (${pdfX.toFixed(1)}, ${pdfY.toFixed(1)}).`);
-    }
-  });
+      viewport = page.getViewport({ scale: 1.4 });
+      baseCanvas.width = viewport.width;
+      baseCanvas.height = viewport.height;
+      await page.render({ canvasContext: baseCtx, viewport }).promise;
 
-  document.getElementById('pdfInput').addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    pdfBytes = new Uint8Array(await file.arrayBuffer());
-    pageNum = 1;
-    await renderPage();
-    setStatus(`Đã mở "${file.name}". Đọc được ${extractedItems.length} đoạn text ở trang 1.`);
-  });
+      redrawOverlay();
+      renderEditsList();
 
-  document.getElementById('searchText').addEventListener('input', (e) => {
-    renderTextList(e.target.value);
-  });
-
-  document.getElementById('prevBtn').addEventListener('click', async () => {
-    if (pageNum > 1) { pageNum--; await renderPage(); }
-  });
-
-  document.getElementById('nextBtn').addEventListener('click', async () => {
-    if (pageNum < numPages) { pageNum++; await renderPage(); }
-  });
-
-  document.getElementById('applyEditBtn').addEventListener('click', async () => {
-    if (!pdfBytes) return setStatus('Hãy mở file PDF trước.');
-    const text = document.getElementById('newText').value;
-    if (!text.trim()) return setStatus('Vui lòng nhập nội dung mới.');
-
-    try {
-      setStatus('Đang áp dụng chỉnh sửa...');
-      const doc = await PDFDocument.load(pdfBytes);
-      doc.registerFontkit(fontkit);
-      const font = await doc.embedFont(await getFontBytes());
-
-      const page = doc.getPage(pageNum - 1);
-      const x = parseFloat(document.getElementById('posX').value) || 0;
-      const y = parseFloat(document.getElementById('posY').value) || 0;
-      const size = parseFloat(document.getElementById('fontSize').value) || 11;
-      const w = parseFloat(document.getElementById('coverW').value) || 100;
-      const h = parseFloat(document.getElementById('coverH').value) || 14;
-      const color = hexToRgb(document.getElementById('textColor').value);
-      const shouldCover = document.getElementById('coverOld').checked;
-
-      if (shouldCover) {
-        page.drawRectangle({
-          x: x - 1,
-          y: y - 2,
-          width: w,
-          height: h,
-          color: rgb(1, 1, 1),
-        });
-      }
-
-      page.drawText(text, { x, y, size, font, color });
-
-      pdfBytes = await doc.save();
-      await renderPage();
-      setStatus(`Đã cập nhật văn bản "${text}" tại (${x}, ${y}).`);
-    } catch (err) {
-      console.error(err);
-      setStatus('Lỗi chỉnh sửa: ' + err.message);
-    }
-  });
-
-  document.getElementById('saveBtn').addEventListener('click', () => {
-    if (!pdfBytes) return setStatus('Chưa có file PDF để tải.');
-    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'pdf-da-sua-van-ban.pdf';
-    a.click();
-    URL.revokeObjectURL(url);
-    setStatus('Đã tải file "pdf-da-sua-van-ban.pdf".');
-  });
-</script>
-</body>
-  </html>
+      const textContent = await page.getTextContent();
+      extractedItems = [];
+      for (const item of textContent.items) {
+        if (!item.str || !item.str.trim()) continue;
+        const tx = item.transform[4];
+        const ty = item.transform[5];
+        const fontSize = Math.hypot(item.transform[0], item.transform[1]) || item.height || 10;
+        const pdfWidth = item.width || (item.str.length * fontSize * 0.5);
+        const [cx, cy] = viewport.convertToViewportPoint(tx, ty);
+        extractedItems.
   
